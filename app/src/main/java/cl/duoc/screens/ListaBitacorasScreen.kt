@@ -48,36 +48,41 @@ import cl.duoc.ui.theme.RojoError
 import cl.duoc.ui.theme.VerdeExito
 import cl.duoc.viewmodel.BitacorasListViewModel
 
-/**
- * Pantalla que muestra el listado completo de bitácoras almacenadas en Room.
- * Permite buscar por texto y filtrar por estado o fecha.
- */
+private const val ANIMATION_DURATION_MS = 300
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListaBitacorasScreen(
     rol: String,
+    cursoAsignado: String? = null,
     viewModel: BitacorasListViewModel,
     onNavigateBack: () -> Unit,
     onVerDetalleBitacora: (String) -> Unit
 ) {
-    // Obtenemos la lista de bitácoras desde Room
     val listaBitacoras by viewModel.bitacoras.collectAsState()
 
-    // Estados para búsqueda y filtros
     var textoBusqueda by remember { mutableStateOf("") }
     var filtroEstado by remember { mutableStateOf("Todas") }
     var filtroFecha by remember { mutableStateOf("Todas") }
     var mostrarFiltros by remember { mutableStateOf(false) }
 
-    // Filtramos la lista según los criterios seleccionados
+    val esEstudiante = rol.trim().equals("ESTUDIANTE", ignoreCase = true)
+    val cursoNorm = cursoAsignado?.trim()
+
     val bitacorasFiltradas = listaBitacoras.filter { bitacora ->
+        val coincideCurso = if (esEstudiante && !cursoNorm.isNullOrBlank()) {
+            bitacora.curso.trim().equals(cursoNorm, ignoreCase = true)
+        } else {
+            true
+        }
+
         val coincideTexto = bitacora.titulo.contains(textoBusqueda, ignoreCase = true) ||
                 bitacora.descripcion.contains(textoBusqueda, ignoreCase = true)
 
         val coincideEstado = if (filtroEstado == "Todas") true else bitacora.estado.equals(filtroEstado, ignoreCase = true)
         val coincideFecha = if (filtroFecha == "Todas") true else bitacora.fecha.contains(filtroFecha, ignoreCase = true)
 
-        coincideTexto && coincideEstado && coincideFecha
+        coincideCurso && coincideTexto && coincideEstado && coincideFecha
     }
 
     Scaffold(
@@ -90,7 +95,6 @@ fun ListaBitacorasScreen(
                     }
                 },
                 actions = {
-                    // Botón para mostrar u ocultar la barra de búsqueda y filtros
                     IconButton(onClick = { mostrarFiltros = !mostrarFiltros }) {
                         Icon(Icons.Default.FilterList, contentDescription = "Filtros y Búsqueda")
                     }
@@ -105,10 +109,6 @@ fun ListaBitacorasScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Constante visible y configurable para la duración de la animación (en milisegundos)
-            val ANIMATION_DURATION_MS = 300
-
-            // Panel desplegable de búsqueda y filtros con duración explícita
             AnimatedVisibility(
                 visible = mostrarFiltros,
                 enter = expandVertically(animationSpec = tween(durationMillis = ANIMATION_DURATION_MS)),
@@ -157,19 +157,16 @@ fun ListaBitacorasScreen(
                 }
             }
 
-            // Indicador de cuántos elementos hay
             Text(
                 text = "Mostrando ${bitacorasFiltradas.size} bitácoras",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold
             )
 
-            // Lista con desplazamiento vertical (LazyColumn)
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(bitacorasFiltradas) { bitacora ->
-                    // Color del punto según el estado
                     val colorEstado = when (bitacora.estado.uppercase()) {
                         "PUBLICADA" -> VerdeExito
                         "BORRADOR" -> GrisBorrador
@@ -190,7 +187,6 @@ fun ListaBitacorasScreen(
                                     modifier = Modifier.weight(1f)
                                 )
 
-                                // Indicador visual del estado
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -204,6 +200,7 @@ fun ListaBitacorasScreen(
                                 }
                             }
 
+                            Text("Curso: ${bitacora.curso}")
                             Text("Fecha: ${bitacora.fecha}")
                             Text("Descripción: ${bitacora.descripcion.take(60)}...")
 

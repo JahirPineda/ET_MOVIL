@@ -91,10 +91,10 @@ kover {
         filters {
             includes {
                 classes(
-                    "cl.duoc.consumiendoapi.ui.form.ClienteValidator*",
-                    "cl.duoc.consumiendoapi.domain.usecase.CalcularEstadisticasUseCase*",
                     "cl.duoc.util.ValidationUtils*",
-                    "cl.duoc.viewmodel.SeguimientoViewModel*"
+                    "cl.duoc.viewmodel.*",
+                    "cl.duoc.data.repository.AppRepository*",
+                    "cl.duoc.data.Converters*"
                 )
             }
         }

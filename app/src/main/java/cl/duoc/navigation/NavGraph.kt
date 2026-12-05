@@ -165,17 +165,22 @@ fun BitacoraNavGraph(
             route = Screen.ListaBitacoras.route,
             arguments = listOf(navArgument("rol") { type = NavType.StringType })
         ) { backStackEntry ->
-            val rol = backStackEntry.arguments?.getString("rol") ?: "estudiante"
+            val usuarioActual by SessionManager.usuarioActual.collectAsState()
+            val rolArg = backStackEntry.arguments?.getString("rol") ?: "estudiante"
+            val rolFinal = usuarioActual?.rol ?: rolArg
+            val cursoAsignado = usuarioActual?.cursoAsignado
+
             val listViewModel: BitacorasListViewModel = viewModel(
-                factory = BitacorasListViewModel.Factory(repository)
+                factory = BitacorasListViewModel.Factory(repository, rolFinal, cursoAsignado)
             )
 
             ListaBitacorasScreen(
-                rol = rol,
+                rol = rolFinal,
+                cursoAsignado = cursoAsignado,
                 viewModel = listViewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onVerDetalleBitacora = { id ->
-                    navController.navigate(Screen.DetalleBitacora.createRoute(id, rol))
+                    navController.navigate(Screen.DetalleBitacora.createRoute(id, rolFinal))
                 }
             )
         }

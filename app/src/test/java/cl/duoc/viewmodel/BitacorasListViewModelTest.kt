@@ -81,8 +81,72 @@ class BitacorasListViewModelTest {
 
     @Test
     fun `factory crea instancia de BitacorasListViewModel correctamente`() {
-        val factory = BitacorasListViewModel.Factory(repository)
+        val factory = BitacorasListViewModel.Factory(repository, "ESTUDIANTE", "7.º básico A")
         val vm = factory.create(BitacorasListViewModel::class.java)
         assertNotNull(vm)
+    }
+
+    @Test
+    fun `cuando el usuario es ESTUDIANTE solo carga las bitacoras de su curso asignado`() = runTest(testDispatcher) {
+        val lista = listOf(
+            BitacoraEntity(
+                id = 1L,
+                titulo = "Bitácora 5to",
+                descripcion = "Desc 1",
+                fecha = "15/05/2026",
+                curso = "5.º básico A",
+                estado = "PUBLICADA",
+                docenteId = "doc-1"
+            ),
+            BitacoraEntity(
+                id = 2L,
+                titulo = "Bitácora 7mo",
+                descripcion = "Desc 2",
+                fecha = "16/05/2026",
+                curso = "7.º básico A",
+                estado = "PUBLICADA",
+                docenteId = "doc-1"
+            )
+        )
+        every { repository.obtenerTodasLasBitacoras() } returns flowOf(lista)
+
+        val viewModel = BitacorasListViewModel(repository, rolUsuario = "ESTUDIANTE", cursoAsignado = "7.º básico A")
+        advanceUntilIdle()
+
+        val bitacoras = viewModel.bitacoras.value
+        assertEquals(1, bitacoras.size)
+        assertEquals("Bitácora 7mo", bitacoras[0].titulo)
+        assertEquals("7.º básico A", bitacoras[0].curso)
+    }
+
+    @Test
+    fun `cuando el usuario es DOCENTE carga todas las bitacoras sin filtrar por curso`() = runTest(testDispatcher) {
+        val lista = listOf(
+            BitacoraEntity(
+                id = 1L,
+                titulo = "Bitácora 5to",
+                descripcion = "Desc 1",
+                fecha = "15/05/2026",
+                curso = "5.º básico A",
+                estado = "PUBLICADA",
+                docenteId = "doc-1"
+            ),
+            BitacoraEntity(
+                id = 2L,
+                titulo = "Bitácora 7mo",
+                descripcion = "Desc 2",
+                fecha = "16/05/2026",
+                curso = "7.º básico A",
+                estado = "PUBLICADA",
+                docenteId = "doc-1"
+            )
+        )
+        every { repository.obtenerTodasLasBitacoras() } returns flowOf(lista)
+
+        val viewModel = BitacorasListViewModel(repository, rolUsuario = "DOCENTE", cursoAsignado = "7.º básico A")
+        advanceUntilIdle()
+
+        val bitacoras = viewModel.bitacoras.value
+        assertEquals(2, bitacoras.size)
     }
 }

@@ -10,34 +10,44 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * ViewModel que gestiona la lista de todas las bitácoras registradas en Room.
- */
-class BitacorasListViewModel(private val repository: AppRepository) : ViewModel() {
+class BitacorasListViewModel(
+    private val repository: AppRepository,
+    private val rolUsuario: String? = null,
+    private val cursoAsignado: String? = null
+) : ViewModel() {
 
-    // Lista observable de bitácoras
     private val _bitacoras = MutableStateFlow<List<BitacoraEntity>>(emptyList())
     val bitacoras: StateFlow<List<BitacoraEntity>> = _bitacoras.asStateFlow()
 
     init {
-        // Al crearse el ViewModel, cargamos las bitácoras desde la base de datos
         cargarBitacoras()
     }
 
     private fun cargarBitacoras() {
         viewModelScope.launch {
-            // Escuchamos los cambios en Room y actualizamos la lista
             repository.obtenerTodasLasBitacoras().collect { lista ->
-                _bitacoras.value = lista
+                val esEstudiante = rolUsuario?.trim().equals("ESTUDIANTE", ignoreCase = true)
+                val cursoNorm = cursoAsignado?.trim()
+
+                _bitacoras.value = if (esEstudiante && !cursoNorm.isNullOrBlank()) {
+                    lista.filter { bitacora ->
+                        bitacora.curso.trim().equals(cursoNorm, ignoreCase = true)
+                    }
+                } else {
+                    lista
+                }
             }
         }
     }
 
-    // Factoría sencilla para crear este ViewModel pasándole el repositorio
-    class Factory(private val repository: AppRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: AppRepository,
+        private val rolUsuario: String? = null,
+        private val cursoAsignado: String? = null
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return BitacorasListViewModel(repository) as T
+            return BitacorasListViewModel(repository, rolUsuario, cursoAsignado) as T
         }
     }
 }
