@@ -25,6 +25,14 @@ class BitacorasListViewModel(
 
     private fun cargarBitacoras() {
         viewModelScope.launch {
+            try {
+                repository.sincronizarDesdeServidor()
+            } catch (_: Exception) {
+                // Si falla la conexión de red, la app mantendrá los datos locales de Room
+            }
+        }
+
+        viewModelScope.launch {
             repository.obtenerTodasLasBitacoras().collect { lista ->
                 val esEstudiante = rolUsuario?.trim().equals("ESTUDIANTE", ignoreCase = true)
                 val cursoNorm = cursoAsignado?.trim()

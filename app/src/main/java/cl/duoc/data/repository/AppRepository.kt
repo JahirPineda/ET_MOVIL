@@ -64,9 +64,10 @@ class AppRepository(
                 }
             }
 
-            // 2. Sincronizar Bitácoras
+            // 2. Sincronizar Bitácoras (limpia la caché local previa para eliminar bitácoras borradas en el servidor)
             val respBitacoras = apiService.listarBitacoras()
             if (respBitacoras.isSuccessful) {
+                bitacoraDao.eliminarTodas()
                 respBitacoras.body()?.forEach { b ->
                     bitacoraDao.insertar(
                         BitacoraEntity(
@@ -85,6 +86,7 @@ class AppRepository(
             // 3. Sincronizar Registros de Aprendizaje
             val respRegistros = apiService.listarRegistros()
             if (respRegistros.isSuccessful) {
+                registroDao.eliminarTodos()
                 respRegistros.body()?.forEach { r ->
                     registroDao.insertar(
                         RegistroEntity(

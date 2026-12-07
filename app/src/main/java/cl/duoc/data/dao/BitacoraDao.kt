@@ -47,4 +47,8 @@ interface BitacoraDao {
     // Elimina una bitácora
     @Delete
     suspend fun eliminar(bitacora: BitacoraEntity)
+
+    // Elimina todas las bitácoras de Room para resincronizar con el backend
+    @Query("DELETE FROM bitacoras")
+    suspend fun eliminarTodas()
 }

@@ -50,4 +50,8 @@ interface RegistroDao {
     // Elimina un registro
     @Delete
     suspend fun eliminar(registro: RegistroEntity)
+
+    // Elimina todos los registros de Room para resincronizar con el backend
+    @Query("DELETE FROM registros")
+    suspend fun eliminarTodos()
 }
